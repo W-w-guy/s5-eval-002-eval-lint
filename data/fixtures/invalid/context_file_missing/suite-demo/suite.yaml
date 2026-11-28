@@ -1,0 +1,6 @@
+suite_key: suite-demo
+tool: member-ask-assistant
+version: 1
+description: 会员问询助手的虚构评测套件（用于 eval-lint / eval-sync 自检）
+pass_threshold: 0.8
+scorer: points

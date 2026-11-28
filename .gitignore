@@ -1,0 +1,15 @@
+# 运行产物，不进仓库
+.pgdata/
+__pycache__/
+*.pyc
+.pytest_cache/
+.hypothesis/
+.verify.lock
+.venv/
+
+# ★ 不要在这里写 *.zip：交付 zip 要进仓库当 raw 下载用，
+#   .gitignore 命中时 git add 会静默跳过，连 git status 都不提示。
+#   实测踩过三次（#3318/#1992/#1998），直到 raw 链接 404 才发现。
+
+# dist 下只保留 zip 本身；解压出来的目录是验证残留，不进仓库
+dist/*/

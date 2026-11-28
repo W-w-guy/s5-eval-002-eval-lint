@@ -1,0 +1,23 @@
+# suite.yaml 模板 —— 复制到 evals/suites/<suite_key>/suite.yaml 后逐项填写。
+#
+# 六个键全部必填，不允许出现第七个键（evals/suite.schema.json 里
+# additionalProperties=false；eval-lint 会按 E007_SUITE 报出多余键）。
+# 本文件的路径在 evals/ 下、不在 evals/suites/ 下，eval-lint 扫描
+# evals/suites 时不会把它当成套件。
+
+suite_key: <kebab-case，与目录名一致，例如 member-ask-v1>
+tool: <被测 AI 工具标识，例如 member-ask-assistant>
+version: <整数，>=1；同一 suite_key 改内容必须递增，eval-sync 按它做版本隔离>
+description: <一句话说明这个套件测什么，必填且非空>
+pass_threshold: <0~1 的小数，例如 0.8>
+scorer: <points | exact | f1 三选一>
+
+# ── 填写要点 ──────────────────────────────────────────────────
+# · suite_key 必须与所在目录名完全一致：eval-sync 以目录名 + version 作为
+#   幂等键（唯一索引），两者不一致会让同一版本被同步进两条记录。
+# · version 只增不减。改用例内容而不改 version，eval-sync 会判定为
+#   「同版本已同步」而跳过——这是幂等的正确行为，不是 bug；要更新内容请递增。
+# · pass_threshold 与 scorer 只影响评测时的判定，eval-lint 不评分；
+#   但 scorer 必须是上面三个枚举值之一，否则 E007_SUITE。
+# · 用例与标准答案一律使用虚构数据，不得写入真实个人信息或企业信息。
+# · AI 不计算金额：金额类要点一律 match=exact_field，不要用 semantic 判金额。
