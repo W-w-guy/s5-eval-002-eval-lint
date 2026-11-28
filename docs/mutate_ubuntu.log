@@ -1,0 +1,17 @@
+原件（未变异）                                        PASS | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+M1 要点下限 3→1（2 条也放行）                            [CAUGHT]  FAIL: test_ac1_six_errors.py,test_ac2_idempotent.py,test_ac3_e
+M2 要点上限 8→99（超 8 条也放行）                         [CAUGHT]  FAIL: test_schema_bounds.py
+M3 不校验 tag 白名单                                 [CAUGHT]  FAIL: test_ac1_six_errors.py,test_ac3_exit_code.py
+M4 不检查 context 文件存在                            [CAUGHT]  FAIL: test_ac1_six_errors.py,test_ac3_exit_code.py
+M5 weight 允许布尔值                                [CAUGHT]  FAIL: test_schema_bounds.py
+M6 case_key 不查重复                               [CAUGHT]  FAIL: test_ac1_six_errors.py,test_ac3_exit_code.py
+M7 JSON 非法后继续当合法处理                             [CAUGHT]  FAIL: test_ac1_six_errors.py
+M8 eval-sync 内容未变也重写（幂等失效）                     [CAUGHT]  FAIL: test_ac2_idempotent.py
+M9 eval-sync 改了内容却不落库（漏更新 weight）              [CAUGHT]  FAIL: test_ac2_idempotent.py
+M10 suite.yaml 不校验 scorer 取值                   [CAUGHT]  FAIL: test_schema_bounds.py
+M11 非法套件也允许同步进库                                [CAUGHT]  FAIL: test_ac2_idempotent.py
+还原后复跑                                          PASS | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+闸门自测（单独跑）                                      PASS | -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+交付树未被改动                                        PASS | 7 个文件 sha256 一致
+
+变异 11 个：CAUGHT 11，MISSED 0，INVALID 0

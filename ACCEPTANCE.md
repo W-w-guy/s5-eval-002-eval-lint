@@ -94,4 +94,40 @@ FAILED、看起来像文件被篡改。判据：跑一遍测试后字节会变�
 
 【跨平台实测】
 
-UBUNTU_PLACEHOLDER
+同一份 zip 在两个平台各解压到**全新目录**跑一遍，两侧结论完全一致。
+
+平台一 · Windows 11 / Python 3.11.7 / pytest 9.1.1 / PostgreSQL 16.2
+  python verify.py --require-pg
+  实际输出原文（docs/verify_win.log）：
+  [PASS] AC0 连的是真 PostgreSQL  server_version=16.2
+  [PASS] AC1 六类错误各带行号  10 passed
+  [PASS] AC2 重复 eval-sync 不产生重复用例  6 passed
+  [PASS] AC3 合法 rc=0 / 非法 rc≠0  9 passed
+  [PASS] AC4 边界：要点 3~8、weight 1~3、scorer 枚举  9 passed
+  [PASS] AC7 打包闸门  16 passed
+  [PASS] AC5 全量测试  50 passed（期望 ≥50）
+  [PASS] AC0.4 alembic downgrade -1  downgrade ok
+  [PASS] AC0.5 回滚后表已删除  alembic_version
+  [PASS] AC6 变异自测  CAUGHT 11 / MISSED 0 / INVALID 0
+  SUMMARY 13/13 PASS | SKIP 0（未真跑，不计入通过）
+
+平台二 · Ubuntu 22.04 / Python 3.12.3 / pytest 7.4.4 / PostgreSQL 16.2（pgserver 内嵌）
+  python3 verify.py --require-pg
+  实际输出原文（docs/verify_ubuntu.log，sha256 00ec8f46cfa68c01e6f7c27ed8a6c74da565714ed653b8975ef43acdecfb0e67）：
+  [PASS] AC0 连的是真 PostgreSQL  server_version=16.2
+  [PASS] AC1 六类错误各带行号  10 passed
+  [PASS] AC2 重复 eval-sync 不产生重复用例  6 passed
+  [PASS] AC3 合法 rc=0 / 非法 rc≠0  9 passed
+  [PASS] AC4 边界：要点 3~8、weight 1~3、scorer 枚举  9 passed
+  [PASS] AC7 打包闸门  16 passed
+  [PASS] AC5 全量测试  50 passed（期望 ≥50）
+  [PASS] AC0.4 alembic downgrade -1  downgrade ok
+  [PASS] AC0.5 回滚后表已删除  alembic_version
+  [PASS] AC6 变异自测  CAUGHT 11 / MISSED 0 / INVALID 0
+  SUMMARY 13/13 PASS | SKIP 0（未真跑，不计入通过）
+
+两侧逐项对照：13 项 check 名与结论完全相同，分项测试数 10/6/9/9/16/50 完全相同，
+变异 CAUGHT/MISSED/INVALID 均为 11/0/0。变异归因的文件名也一致
+（如 M7 两侧都只指向 test_ac1_six_errors.py、M8/M9/M11 两侧都只指向
+test_ac2_idempotent.py），说明不是「碰巧都红」而是同一批断言在起作用。
+两侧 SUMS 均 61 条全 OK、无 FAILED。

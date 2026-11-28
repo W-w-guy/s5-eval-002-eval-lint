@@ -1,0 +1,18 @@
+/home/a/.local/lib/python3.12/site-packages/platformdirs/api.py:441: RuntimeDirWarning: XDG_RUNTIME_DIR is not set, falling back to /run/user/1000
+  return Path(self.user_runtime_dir)
+[INFO] 数据库来源：pgserver 内嵌
+[PASS] AC0 连的是真 PostgreSQL  server_version=16.2
+[PASS] AC0.1 alembic upgrade head  ok
+[PASS] AC0.2 alembic_version 已落库  0001_eval_tables
+[PASS] AC0.3 迁移建出两表  TABLES=alembic_version|eval_case|eval_suite
+[PASS] AC1 六类错误各带行号  10 passed
+[PASS] AC2 重复 eval-sync 不产生重复用例  6 passed
+[PASS] AC3 合法 rc=0 / 非法 rc≠0  9 passed
+[PASS] AC4 边界：要点 3~8、weight 1~3、scorer 枚举  9 passed
+[PASS] AC7 打包闸门（变异残留/__init__/校验和自身）  16 passed
+[PASS] AC5 全量测试  50 passed（期望 ≥50）
+[PASS] AC0.4 alembic downgrade -1  downgrade ok
+[PASS] AC0.5 回滚后表已删除  alembic_version
+[PASS] AC6 变异自测  CAUGHT 11 / MISSED 0 / INVALID 0
+
+SUMMARY 13/13 PASS | SKIP 0（未真跑，不计入通过）
