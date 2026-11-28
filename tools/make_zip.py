@@ -42,6 +42,13 @@ KEEP_ALWAYS = {"__init__.py"}
 
 FIXED_MTIME = (2026, 1, 1, 0, 0, 0)   # 幂等的关键：不要用 now()
 
+# 进包但不进 SHA256SUMS 的路径前缀。
+# ★ 判据是「跑一遍测试后这个文件的字节会不会变」——会变就不进。
+#   docs/verify_*.log 与 docs/mutate_*.log 是交付方的运行记录，买家复跑
+#   `python verify.py > docs/verify_win.log` 就会覆盖它们，届时 sha256sum -c
+#   必然报这几条 FAILED，看起来像文件被篡改。实测踩过（#1997 的 ACCEPTANCE.md）。
+SUMS_SKIP_PREFIX = ("docs/verify_", "docs/mutate_")
+
 
 def _bad_variants():
     """从 mutate.py 的清单里取 (名称, 文件, 正确写法, 改坏后写法)。
@@ -111,6 +118,8 @@ def write_sums(files):
     """
     lines = []
     for rel in files:
+        if rel.startswith(SUMS_SKIP_PREFIX):
+            continue
         p = os.path.join(HERE, rel.replace("/", os.sep))
         h = hashlib.sha256(open(p, "rb").read()).hexdigest()
         lines.append("%s  %s" % (h, rel))

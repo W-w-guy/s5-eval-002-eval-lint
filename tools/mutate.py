@@ -114,22 +114,36 @@ def _copy_tree(dst):
             shutil.copy2(src, os.path.join(dst, f))
 
 
-# 变异轮要排除的测试文件：tests/test_pack_gate.py 测的是「打包闸门」本身，
-# 而闸门的判据是「源树里有没有被改坏的写法」。变异轮恰恰要往树里写坏写法，
-# 于是闸门测试会把每一条变异都报出来（抓到了，但抓错人）——真正的业务断言
-# 有没有咬住，就完全看不出来了。实测：M3/M4 被 test_pack_gate 代抓，
-# 归因指向"闸门拒绝了"，而它们本该由 test_ac3_exit_code 抓。
-# 所以变异轮 ignore 它，跑完再单独验它自己全绿。
+# 变异轮要跑的业务测试，必须【显式列出】，不能靠 --ignore 排除闸门测试。
+#
+# 为什么不用 --ignore：pytest 7.4.4（Ubuntu）上 `--ignore=tests/test_pack_gate.py`
+# 无论写相对路径还是绝对路径都【不生效】——收集数不变量（闸门 15 项照样被收集），
+# 而 pytest 9.1.1（Windows）上生效。同一个参数两个版本行为不同，于是两侧变异
+# 归因不一致：本机干净，VM 上每条都带 test_pack_gate.py。实测踩到过。
+# 显式列文件在任何版本上都确定，不依赖参数语义。
+BUSINESS_TESTS = (
+    "tests/test_ac1_six_errors.py",
+    "tests/test_ac2_idempotent.py",
+    "tests/test_ac3_exit_code.py",
+    "tests/test_schema_bounds.py",
+)
+
+# 打包闸门测试：变异轮不跑它（它自己的判据是「源树里有没有被改坏的写法」，
+# 而变异轮恰恰要往树里写坏写法，会代抓所有变异，归因全错），单独跑一遍。
 GATE_TEST = "tests/test_pack_gate.py"
 
 
-def run_pytest(cwd, ignore_gate=False):
+def run_pytest(cwd, business_only=False):
+    """跑 pytest 并返回 (rc, 归因摘要)。
+
+    business_only=True 时只跑 BUSINESS_TESTS（变异轮用），否则跑全量（闸门自测用）。
+    """
     env = dict(os.environ)
     # 临时副本里没有 .pgdata，若外部给了 DATABASE_URL 就沿用（AC2/AC3 需要真库）
     args = [sys.executable, "-m", "pytest", "-q", "--no-header",
             "-p", "no:cacheprovider"]
-    if ignore_gate:
-        args.append("--ignore=" + GATE_TEST)
+    if business_only:
+        args.extend(BUSINESS_TESTS)
     r = subprocess.run(args, cwd=cwd, capture_output=True, text=True,
                        encoding="utf-8", errors="replace", env=env)
     out = (r.stdout or "") + (r.stderr or "")
@@ -154,7 +168,7 @@ def main():
     work = tempfile.mkdtemp(prefix="mut1984_")
     try:
         _copy_tree(work)
-        rc, line = run_pytest(work, ignore_gate=True)
+        rc, line = run_pytest(work, business_only=True)
         print("原件（未变异）".ljust(46), "PASS" if rc == 0 else "FAIL", "|", line)
         if rc != 0:
             print("原件就不绿，先修好再谈变异")
@@ -172,7 +186,7 @@ def main():
             try:
                 open(path, "w", encoding="utf-8", newline="\n").write(
                     src.replace(old, new, 1))
-                rc2, line2 = run_pytest(work, ignore_gate=True)
+                rc2, line2 = run_pytest(work, business_only=True)
                 if rc2 != 0:
                     print(name.ljust(46), "[CAUGHT] ", line2[:62])
                     caught += 1
@@ -182,11 +196,11 @@ def main():
             finally:
                 open(path, "w", encoding="utf-8", newline="\n").write(bak)
 
-        rc, line = run_pytest(work, ignore_gate=True)
+        rc, line = run_pytest(work, business_only=True)
         print("还原后复跑".ljust(46), "PASS" if rc == 0 else "FAIL", "|", line)
 
         # 闸门测试单独跑：上面每一轮都 ignore 了它，必须证明它自己也是绿的
-        rg, lg = run_pytest(work, ignore_gate=False)
+        rg, lg = run_pytest(work, business_only=False)
         gate_ok = (rg == 0)
         print("闸门自测（单独跑）".ljust(46), "PASS" if gate_ok else "FAIL", "|", lg)
     finally:

@@ -27,7 +27,7 @@ AC4 原文（本单范围明文要求，非编号 AC）：expected_points 3–8 
 AC5 原文（交付物清单要求）：正反例夹具、pytest 测试、README 格式说明
 判定方式：夹具与测试数按目录清点并跑全量；README 必须能被 grep 到每一个格式键。
 复核命令：python -m pytest -v --no-header -p no:cacheprovider -o addopts=
-实际输出原文：49 passed（分项之和 = 全量：AC1 10 + AC2 6 + AC3 9 + AC4 9 + AC7 15 = 49）
+实际输出原文：50 passed（分项之和 = 全量：AC1 10 + AC2 6 + AC3 9 + AC4 9 + AC7 16 = 50）
 
 AC6 原文（交付质量要求）：变异测试——把规则改坏后断言必须变红
 判定方式：11 处关键规则逐个改坏，每轮跑全量 pytest，必须变红；改坏后如果任何测试都没红，说明断言没咬住。三类结果分开计：CAUGHT（抓到）/ MISSED（仍全绿）/ INVALID（锚点没命中，等于该变异没生效）。判据是 MISSED=0 且 INVALID=0。
@@ -35,9 +35,9 @@ AC6 原文（交付质量要求）：变异测试——把规则改坏后断言�
 实际输出原文：变异 11 个：CAUGHT 11，MISSED 0，INVALID 0（M1 下限 3→1 → FAIL test_ac1_six_errors.py,test_ac2_idempotent.py…；M2 上限 8→99 → FAIL test_schema_bounds.py；M3 tag 白名单 → FAIL test_ac1_six_errors.py,test_ac3_exit_code.py；M4 context 存在 → FAIL test_ac1_six_errors.py,test_ac3_exit_code.py；M5 weight 布尔 → FAIL test_schema_bounds.py；M6 case_key 重复 → FAIL test_ac1_six_errors.py,test_ac3_exit_code.py；M7 JSON 非法继续 → FAIL test_ac1_six_errors.py；M8 幂等失效 → FAIL test_ac2_idempotent.py；M9 漏更新 weight → FAIL test_ac2_idempotent.py；M10 scorer 不校验 → FAIL test_schema_bounds.py；M11 非法套件入库 → FAIL test_ac2_idempotent.py）
 
 AC7 原文（交付质量要求）：变异测试不能把坏代码留在交付件里
-判定方式：变异只在系统临时目录的副本里做，交付树全程只读；跑完比对交付树 app/*.py 的 sha256 与开跑前是否一致。另在打包环节设闸门：源树里出现任何「被改坏的写法」就拒绝打包（rc=2 并报编号），闸门自身另有 15 项变异测试（含「闸门失效则检不出」的自证）。
+判定方式：变异只在系统临时目录的副本里做，交付树全程只读；跑完比对交付树 app/*.py 的 sha256 与开跑前是否一致。另在打包环节设闸门：源树里出现任何「被改坏的写法」就拒绝打包（rc=2 并报编号），闸门自身另有 16 项变异测试（含「闸门失效则检不出」的自证）。
 复核命令：python -m pytest tests/test_pack_gate.py -v ; python tools/make_zip.py
-实际输出原文：15 passed；交付树未被改动 PASS | 7 个文件 sha256 一致。打包闸门输出「[闸门] 源树无变异残留 PASS（检查 11 条变异体）」
+实际输出原文：16 passed；交付树未被改动 PASS | 7 个文件 sha256 一致。打包闸门输出「[闸门] 源树无变异残留 PASS（检查 11 条变异体）」
 
 【迁移与真库】
 
@@ -59,6 +59,21 @@ SUMMARY 13/13 PASS | SKIP 0（未真跑，不计入通过）
 回滚后只剩 alembic_version 一张表，说明 downgrade 真的把两张业务表删掉了，不是只看命令退出码。
 
 【三个踩过并修掉的坑】
+【跨平台踩到的两个真实差异（都修了）】
+
+1. **pytest 的 `--ignore` 在 7.4.4 上不生效，在 9.1.1 上生效。** 变异轮要排除
+   打包闸门测试（它的判据是「源树里有没有被改坏的写法」，而变异轮恰恰要往树里
+   写坏写法，会代抓所有变异、归因全错）。第一版用 `--ignore=tests/test_pack_gate.py`：
+   Windows（pytest 9.1.1）归因干净，Ubuntu（pytest 7.4.4）每条变异都带
+   test_pack_gate.py——**同一个参数两个版本行为不同**。改用绝对路径仍无效，
+   最后改成**显式列出要跑的文件**（BUSINESS_TESTS），任何版本都确定。
+   配套加了 test_all_test_files_are_registered：tests/ 下每个 test_*.py 必须
+   登记进清单，否则它不会参与变异轮，是沉默失效。
+
+2. **`__init__.py` 以下划线开头，被「排除 _ 开头文件」的规则误伤**（第二次踩）。
+   漏打后买家解压跑 sha256sum -c 报 FAILED open or read，pytest 也 import 不起来。
+   已加 KEEP_ALWAYS 例外并写进测试。
+
 
 1. **变异测试必须只改副本，不能改交付树。** 旧版是原地改源文件再在 finally 里还原，只要进程在「已写入变异体、尚未还原」之间被杀（超时、Ctrl-C、断电），坏字节就留在交付件里被打进 zip；更坏的是后续再跑变异时它读到的「原件」本身是坏的，于是本机永远全绿，而买家拿到的包里躺着一行 `if False:`。现在判据不是「记得还原」，而是「从来没改过」——跑完比对源树 sha256。另加打包闸门物理拦截。
 2. **闸门判残留不能只看「改坏后的写法在不在」。** M5 把 `return isinstance(v, int) and not isinstance(v, bool)` 改成 `return isinstance(v, int)`，后者是前者的前缀，正常代码里它必然存在——第一版闸门因此 100% 误报（实测报出 M5/M9 两条假残留）。正确判据是「old 不在了、new 在」。
@@ -71,8 +86,11 @@ verify.py 会 DROP SCHEMA public CASCADE 再跑迁移，**不能并发运行**�
 
 【校验和】
 
-SHA256SUMS 不列自身，不列 dist/、.pgdata、__pycache__。
-装完依赖后可在解压目录执行 sha256sum -c SHA256SUMS 逐条核对。
+SHA256SUMS 共 61 条，不列自身，不列 dist/、.pgdata、__pycache__。
+**docs/verify_*.log 与 docs/mutate_*.log 进包但不进校验和**——它们是交付方的
+运行记录，买家复跑时若把输出重定向到同名文件就会改写它们，列进校验和必然报
+FAILED、看起来像文件被篡改。判据：跑一遍测试后字节会变的文件，不纳入校验和。
+在解压目录执行 sha256sum -c SHA256SUMS 应 61 条全 OK、无 FAILED。
 
 【跨平台实测】
 

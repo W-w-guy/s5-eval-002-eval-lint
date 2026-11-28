@@ -129,3 +129,21 @@ def test_sums_file_excludes_itself():
     assert "SHA256SUMS" not in files
     assert not [f for f in files if f.startswith("dist/")]
     assert not [f for f in files if ".pgdata" in f]
+
+def test_all_test_files_are_registered():
+    """tests/ 下每个 test_*.py 都必须登记进 mutate.py 的两份清单之一。
+
+    为什么需要这条：变异轮改成「显式列出 BUSINESS_TESTS」后，将来新增一个
+    测试文件却忘了登记，它就不会参与变异轮——变异测试看起来 11/11 全抓，
+    但那个新文件里的断言其实从没在变异轮里跑过。属沉默失效。
+    判据：仓内文件集合 == BUSINESS_TESTS ∪ {GATE_TEST}，多一个少一个都报。
+    """
+    from tools import mutate as MU
+    here_tests = os.path.join(HERE, "tests")
+    actual = {"tests/" + f for f in sorted(os.listdir(here_tests))
+              if f.startswith("test_") and f.endswith(".py")}
+    declared = set(MU.BUSINESS_TESTS) | {MU.GATE_TEST}
+    missing = sorted(actual - declared)
+    extra = sorted(declared - actual)
+    assert not missing, "这些测试文件没登记进 mutate.py，变异轮不会跑它们：%s" % missing
+    assert not extra, "mutate.py 登记了不存在的测试文件：%s" % extra

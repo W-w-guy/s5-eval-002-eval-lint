@@ -161,7 +161,7 @@ def main():
     # 全量
     rc, out = run(PYTEST_BASE)
     n = count_passed(out)
-    rec(rc == 0 and n >= 49, "AC5 全量测试", "%d passed（期望 ≥49）" % n)
+    rec(rc == 0 and n >= 50, "AC5 全量测试", "%d passed（期望 ≥50）" % n)
 
     # 迁移回滚
     rc, out = run([sys.executable, "-c",
